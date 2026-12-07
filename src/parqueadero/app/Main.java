@@ -16,9 +16,18 @@ import parqueadero.pago.Efectivo;
 import parqueadero.pago.MedioPago;
 import parqueadero.pago.Nequi;
 import parqueadero.pago.Tarjeta;
+import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.presentacion.ImpresoraReportesConsola;
+import parqueadero.presentacion.ImpresoraTiquetesConsola;
+import parqueadero.repositorio.RepositorioMemoria;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
-import parqueadero.servicio.ParqueaderoService;
+import parqueadero.servicio.Caja;
+import parqueadero.servicio.Notificador;
+import parqueadero.servicio.RepositorioRegistros;
+import parqueadero.servicio.ServicioAdministracion;
+import parqueadero.servicio.ServicioTaquilla;
+import parqueadero.servicio.Tarifario;
 
 public class Main {
 
@@ -32,10 +41,20 @@ public class Main {
         MedioPago tarjeta = new Tarjeta();
         MedioPago nequi = new Nequi();
 
-        ParqueaderoService servicio = new ParqueaderoService(
-                List.of(carro, moto, bicicleta), List.of(efectivo, tarjeta, nequi));
-        Taquillero taquillero = new Taquillero("Pedro", servicio);
-        Administrador administrador = new Administrador("Laura", servicio);
+        // CAMBIO (DIP, guía 9): Main es el ÚNICO punto de ensamblaje. Es el único lugar que conoce
+        // las clases concretas (RepositorioMemoria, NotificadorCorreo, las impresoras de consola)
+        // y se las entrega a los servicios por constructor. Se crean una sola vez y se comparten.
+        RepositorioRegistros repositorio = new RepositorioMemoria();
+        Notificador notificador = new NotificadorCorreo();
+        Caja caja = new Caja(List.of(efectivo, tarjeta, nequi));
+
+        ServicioTaquilla servicioTaquilla = new ServicioTaquilla(repositorio, notificador, new Tarifario(), caja,
+                new ImpresoraTiquetesConsola());
+        ServicioAdministracion servicioAdministracion = new ServicioAdministracion(repositorio, notificador, caja,
+                new ImpresoraReportesConsola(List.of(carro, moto, bicicleta)));
+
+        Taquillero taquillero = new Taquillero("Pedro", servicioTaquilla);
+        Administrador administrador = new Administrador("Laura", servicioAdministracion);
 
         Cliente ana = new Cliente("Ana Gomez", "ana@correo.com", new PlanNormal());
         Cliente luis = new Cliente("Luis Rios", null, new PlanEstudiante());

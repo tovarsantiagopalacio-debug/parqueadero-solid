@@ -5,15 +5,19 @@ import java.util.List;
 
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.TipoVehiculo;
+import parqueadero.servicio.RepositorioRegistros;
 
-public class RepositorioMemoria {
+/** CAMBIO (DIP, guía 9): implementa la abstracción RepositorioRegistros definida por los servicios. */
+public class RepositorioMemoria implements RepositorioRegistros {
 
     private List<Registro> registros = new ArrayList<>();
 
+    @Override
     public void guardar(Registro registro) {
         registros.add(registro);
     }
 
+    @Override
     public Registro buscarActivo(String identificador) {
         for (Registro r : registros) {
             if (r.getIdentificador().equals(identificador) && r.isActivo()) {
@@ -24,6 +28,7 @@ public class RepositorioMemoria {
     }
 
     // CAMBIO (OCP): recibe el TipoVehiculo en vez de un String; se compara por nombre.
+    @Override
     public int contarActivosPorTipo(TipoVehiculo tipo) {
         int cantidad = 0;
         for (Registro r : registros) {
@@ -34,6 +39,7 @@ public class RepositorioMemoria {
         return cantidad;
     }
 
+    @Override
     public List<Registro> listar() {
         return registros;
     }

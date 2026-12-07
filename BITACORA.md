@@ -185,3 +185,53 @@ medios al servicio.
   es el patrón interfaz + una clase por variante de la guía 6. Con solo datos, una única clase
   parametrizada también serviría; se eligió la forma del curso porque cada tipo podría tener
   reglas propias distintas más adelante (p. ej. tarifa con tope de la guía 6).
+
+## Fase 5. DIP: inversión de dependencias
+
+**Diagnóstico (guía 9).** `ParqueaderoService` (ya partido en SRP) seguía creando con `new` sus
+detalles técnicos: `new RepositorioMemoria()`, `new NotificadorCorreo()`, y las impresoras. Y
+escribía directo con `System.out` ("No hay cupo...", "No se encontro..."). La lógica de negocio
+(alto nivel) dependía de detalles (bajo nivel): cambiar el correo por SMS o la memoria por una
+base de datos obligaba a **editar el servicio**, y no se podía probar sin los detalles reales.
+
+**Qué se invierte (guía 9).** No es "usar interfaces porque sí": la **interfaz la define quien la
+usa** (el servicio) según lo que necesita, y los detalles la implementan. La flecha de dependencia
+se invierte: antes `servicio → RepositorioMemoria`; ahora `RepositorioMemoria → RepositorioRegistros ← servicio`.
+
+| Abstracción (la define el servicio) | Detalle que la implementa |
+|---|---|
+| `RepositorioRegistros` | `RepositorioMemoria` |
+| `Notificador` | `NotificadorCorreo` |
+| `ImpresoraTiquetes` | `ImpresoraTiquetesConsola` |
+| `ImpresoraReportes` | `ImpresoraReportesConsola` |
+
+`Tarifario` y `Caja` son lógica de negocio, no detalles técnicos: se reciben por constructor pero
+**sin** interfaz (la guía 10 dice: si una interfaz no tendrá más de una implementación, sobra).
+
+**Inyección por constructor y punto de ensamblaje.** Los servicios reciben todo por constructor;
+`Main` es el **único** lugar que conoce las clases concretas y las crea una sola vez (compartiendo
+`repositorio`, `notificador` y `caja` entre taquilla y administración).
+
+**Cambio de diseño aprovechado en esta fase:** `ParqueaderoService` se dividió en dos servicios que
+calzan con las interfaces de rol de ISP:
+
+- `ServicioTaquilla implements OperacionesTaquilla` (entrada y salida).
+- `ServicioAdministracion implements OperacionesAdministracion` (caja, reporte, promoción).
+
+Así ninguno pasa de 5 parámetros (guía 3: "lista larga de parámetros" es un olor) y cada uno
+responde a un solo rol. La entidad `Registro` sí se crea con `new` dentro de `ServicioTaquilla`:
+es un dato del dominio, no una dependencia.
+
+**Verificación:** `./verificar.sh` → salida idéntica. No quedan `new` de clases colaboradoras ni
+`System.out` fuera de `Main` y de las clases `*Consola`/`NotificadorCorreo` (los detalles).
+
+**Para sustentar**
+- *Diferencia entre inversión, inyección y contenedor* (guía 9, "tres términos que se confunden"):
+  **inversión** = el principio (depender de abstracciones); **inyección** = la técnica (recibir las
+  dependencias por constructor); **contenedor** = una herramienta que automatiza la inyección
+  (Spring). Aquí se hace inyección manual en `Main`, sin frameworks (lo exige el taller).
+- *¿Cómo probarías `ServicioTaquilla` sin imprimir ni mandar correos?* Pasándole un repositorio en
+  memoria, un `Notificador` falso que guarde los mensajes y una `ImpresoraTiquetes` falsa: eso es
+  lo que ahora permite el DIP.
+- *¿Por qué las interfaces están en el paquete `servicio` y no junto a sus implementaciones?*
+  Porque las define el módulo de alto nivel según su necesidad; las implementaciones apuntan a él.

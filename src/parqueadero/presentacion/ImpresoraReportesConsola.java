@@ -7,6 +7,7 @@ import parqueadero.modelo.Registro;
 import parqueadero.modelo.TipoVehiculo;
 import parqueadero.pago.MedioPago;
 import parqueadero.servicio.Caja;
+import parqueadero.servicio.ImpresoraReportes;
 
 /**
  * Imprime el cierre de caja y el reporte mensual.
@@ -18,8 +19,17 @@ import parqueadero.servicio.Caja;
  * cada tipo de vehículo. Se recorre lo que se recibe y cada uno aporta su etiqueta. Una
  * camioneta o Daviplata aparecen en los reportes sin modificar esta clase.
  */
-public class ImpresoraReportes {
+public class ImpresoraReportesConsola implements ImpresoraReportes {
 
+    private final List<TipoVehiculo> tipos;
+
+    /** CAMBIO (DIP): los tipos que salen en el reporte se reciben por constructor. */
+    public ImpresoraReportesConsola(List<TipoVehiculo> tipos) {
+        this.tipos = tipos;
+    }
+
+
+    @Override
     public void imprimirCierreDeCaja(Caja caja) {
         System.out.println("======= CIERRE DE CAJA =======");
         for (Map.Entry<MedioPago, Double> linea : caja.totalesPorMedio().entrySet()) {
@@ -30,7 +40,8 @@ public class ImpresoraReportes {
         System.out.println();
     }
 
-    public void imprimirReporteMensual(List<Registro> registros, List<TipoVehiculo> tipos) {
+    @Override
+    public void imprimirReporteMensual(List<Registro> registros) {
         double ingresos = 0;
         for (Registro r : registros) {
             if (!r.isActivo()) {
@@ -49,6 +60,11 @@ public class ImpresoraReportes {
         }
         System.out.println("Ingresos:   " + FormatoMoneda.pesos(ingresos));
         System.out.println("==============================");
+        System.out.println();
+    }
+
+    @Override
+    public void imprimirSeparador() {
         System.out.println();
     }
 
