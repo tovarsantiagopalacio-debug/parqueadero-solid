@@ -1,6 +1,5 @@
 package parqueadero.presentacion;
 
-import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 
 /**
@@ -33,11 +32,9 @@ public class ImpresoraTiquetes {
         System.out.println("Entrada:  " + registro.getHoraEntrada().toLocalTime());
         System.out.println("Salida:   " + registro.getHoraSalida().toLocalTime());
         System.out.println("Tiempo:   " + horas + " h");
-        if (registro.getCliente() instanceof ClienteMensualidad) {
-            System.out.println("Valor:    Mensualidad");
-        } else {
-            System.out.println("Valor:    " + FormatoMoneda.pesos(registro.getValor()));
-        }
+        // CAMBIO (LSP): el plan del cliente sabe cómo mostrar su valor ("Mensualidad" o pesos).
+        System.out.println("Valor:    "
+                + registro.getCliente().getPlan().describirValor(FormatoMoneda.pesos(registro.getValor())));
         System.out.println("Pago:     " + registro.getMedioPago());
         if (!referencia.equals("")) {
             System.out.println("Ref.:     " + referencia);

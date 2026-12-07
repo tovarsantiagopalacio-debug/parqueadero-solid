@@ -1,16 +1,24 @@
 package parqueadero.modelo;
 
+/**
+ * Un cliente del parqueadero.
+ *
+ * CAMBIO (LSP + composición, guías 4 y 7): el boolean "estudiante" y la subclase
+ * ClienteMensualidad se reemplazaron por un PlanCliente (la regla de cobro del cliente).
+ * pagar() ahora siempre funciona: para un plan de mensualidad se llama con valor 0 y no
+ * suma nada, así que no hace falta ningún caso especial.
+ */
 public class Cliente {
 
-    protected String nombre;
-    protected String correo;
-    protected boolean estudiante;
-    protected double totalPagado;
+    private final String nombre;
+    private final String correo;
+    private final PlanCliente plan;
+    private double totalPagado;
 
-    public Cliente(String nombre, String correo, boolean estudiante) {
+    public Cliente(String nombre, String correo, PlanCliente plan) {
         this.nombre = nombre;
         this.correo = correo;
-        this.estudiante = estudiante;
+        this.plan = plan;
     }
 
     public void pagar(double valor) {
@@ -25,8 +33,8 @@ public class Cliente {
         return correo;
     }
 
-    public boolean isEstudiante() {
-        return estudiante;
+    public PlanCliente getPlan() {
+        return plan;
     }
 
     public double getTotalPagado() {

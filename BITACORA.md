@@ -59,3 +59,44 @@ condicionales por tipo y los `new` dentro del servicio. Se quitan en LSP, OCP y 
   distinto. `FormatoMoneda` es la más pequeña y existe porque la regla estaba copiada 7 veces.
 - *¿Por qué `Caja` devuelve `Optional`?* Para no imprimir dentro de la regla de negocio: la
   caja solo dice "ese medio no existe" y el servicio decide qué mostrar (cohesión).
+
+## Fase 2. LSP: sustitución de Liskov
+
+**Diagnóstico (guía 7).** Dos subclases prometían algo que no podían cumplir:
+
+| Subclase | Qué prometía su superclase | Qué hacía | Síntoma |
+|---|---|---|---|
+| `Bicicleta` | `Vehiculo.getPlaca()`: todo vehículo tiene placa | `throw UnsupportedOperationException` | el servicio tenía un `instanceof Bicicleta` para evitar llamarlo |
+| `ClienteMensualidad` | `Cliente.pagar()`: todo cliente puede pagar | `throw UnsupportedOperationException` | 3 `instanceof ClienteMensualidad` en el servicio y el tiquete |
+
+Regla de la guía 7: *si para usar una subclase el código cliente necesita preguntar qué
+subclase es, se rompió la sustitución.*
+
+**Solución 1: `Bicicleta`.** El contrato real común a los tres vehículos no era "tiene placa"
+sino **"tiene identificador"** (placa o ficha). `Vehiculo.getIdentificador()` lo cumplen todos.
+Se borró `getPlaca()`, `getCodigoFicha()` y el `instanceof Bicicleta`.
+(El contrato estaba mal planteado: se corrigió la jerarquía, no la subclase.)
+
+**Solución 2: `ClienteMensualidad`.** En vez de heredar y romper el contrato, lo que **varía**
+(cómo se le cobra al cliente) pasa a ser un objeto que el cliente **tiene** (composición,
+guía 4): `PlanCliente` con tres implementaciones, todas sustituibles entre sí:
+
+- `PlanNormal`: cobra el valor completo.
+- `PlanEstudiante`: 10 % de descuento (reemplaza el `boolean estudiante` y su `if`).
+- `PlanMensualidad`: cobra 0 y el tiquete muestra "Mensualidad" (reemplaza la subclase).
+
+`Cliente.pagar()` ya no lanza nada: con mensualidad se llama con 0 y suma 0, así que no hace
+falta un caso especial. `ClienteMensualidad` se eliminó.
+
+**Verificación:** `./verificar.sh` → salida idéntica. Además, `grep` ya no encuentra
+`instanceof` ni `UnsupportedOperationException` fuera de `roles/` (esos últimos se quitan en ISP).
+
+**Para sustentar**
+- *¿Por qué `Bicicleta extends Vehiculo` rompía LSP si "una bicicleta es un vehículo"?* Porque
+  LSP no habla de lo que "es" en el mundo real sino del **contrato**: `Vehiculo` prometía placa
+  y `Bicicleta` no podía darla. Una subclase debe poder reemplazar a la superclase sin sorpresas.
+- *¿Qué señal te avisó?* Un `instanceof` en el cliente de la jerarquía y una excepción
+  "no soportado" dentro de un método sobrescrito (guía 7, "señales de que se rompe el principio").
+- *¿Por qué plan por composición y no una subclase `ClienteEstudiante`?* Porque con herencia
+  habría una subclase por combinación (estudiante+mensualidad, ...) y una relación fija
+  (guía 4). Con composición el plan se combina y se cambia sin tocar `Cliente`.

@@ -5,7 +5,9 @@ import java.time.LocalDateTime;
 import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
-import parqueadero.modelo.ClienteMensualidad;
+import parqueadero.modelo.PlanEstudiante;
+import parqueadero.modelo.PlanMensualidad;
+import parqueadero.modelo.PlanNormal;
 import parqueadero.modelo.Moto;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
@@ -18,10 +20,11 @@ public class Main {
         Taquillero taquillero = new Taquillero("Pedro", servicio);
         Administrador administrador = new Administrador("Laura", servicio);
 
-        Cliente ana = new Cliente("Ana Gomez", "ana@correo.com", false);
-        Cliente luis = new Cliente("Luis Rios", null, true);
-        Cliente marta = new ClienteMensualidad("Marta Lopez", "marta@correo.com");
-        Cliente jorge = new Cliente("Jorge Perez", null, false);
+        // CAMBIO (LSP): el plan de cada cliente se indica aquí, donde se arma la aplicación.
+        Cliente ana = new Cliente("Ana Gomez", "ana@correo.com", new PlanNormal());
+        Cliente luis = new Cliente("Luis Rios", null, new PlanEstudiante());
+        Cliente marta = new Cliente("Marta Lopez", "marta@correo.com", new PlanMensualidad());
+        Cliente jorge = new Cliente("Jorge Perez", null, new PlanNormal());
 
         taquillero.registrarEntrada(new Carro("ABC123"), ana, LocalDateTime.of(2026, 11, 27, 8, 0));
         taquillero.registrarEntrada(new Moto("XYZ98F"), luis, LocalDateTime.of(2026, 11, 27, 8, 15));
