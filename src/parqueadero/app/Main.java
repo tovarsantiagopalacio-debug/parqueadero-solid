@@ -8,10 +8,12 @@ import parqueadero.modelo.PlanEstudiante;
 import parqueadero.modelo.PlanMensualidad;
 import parqueadero.modelo.PlanNormal;
 import parqueadero.modelo.TipoBicicleta;
+import parqueadero.modelo.TipoCamioneta;
 import parqueadero.modelo.TipoCarro;
 import parqueadero.modelo.TipoMoto;
 import parqueadero.modelo.TipoVehiculo;
 import parqueadero.modelo.Vehiculo;
+import parqueadero.pago.Daviplata;
 import parqueadero.pago.Efectivo;
 import parqueadero.pago.MedioPago;
 import parqueadero.pago.Nequi;
@@ -37,21 +39,25 @@ public class Main {
         TipoVehiculo carro = new TipoCarro();
         TipoVehiculo moto = new TipoMoto();
         TipoVehiculo bicicleta = new TipoBicicleta();
+        // PARTE 3: nuevo tipo de vehículo solicitado por el parqueadero (solo se registra aquí).
+        TipoVehiculo camioneta = new TipoCamioneta();
         MedioPago efectivo = new Efectivo();
         MedioPago tarjeta = new Tarjeta();
         MedioPago nequi = new Nequi();
+        // PARTE 3: nuevo medio de pago solicitado por el parqueadero (solo se registra aquí).
+        MedioPago daviplata = new Daviplata();
 
         // CAMBIO (DIP, guía 9): Main es el ÚNICO punto de ensamblaje. Es el único lugar que conoce
         // las clases concretas (RepositorioMemoria, NotificadorCorreo, las impresoras de consola)
         // y se las entrega a los servicios por constructor. Se crean una sola vez y se comparten.
         RepositorioRegistros repositorio = new RepositorioMemoria();
         Notificador notificador = new NotificadorCorreo();
-        Caja caja = new Caja(List.of(efectivo, tarjeta, nequi));
+        Caja caja = new Caja(List.of(efectivo, tarjeta, nequi, daviplata));
 
         ServicioTaquilla servicioTaquilla = new ServicioTaquilla(repositorio, notificador, new Tarifario(), caja,
                 new ImpresoraTiquetesConsola());
         ServicioAdministracion servicioAdministracion = new ServicioAdministracion(repositorio, notificador, caja,
-                new ImpresoraReportesConsola(List.of(carro, moto, bicicleta)));
+                new ImpresoraReportesConsola(List.of(carro, moto, bicicleta, camioneta)));
 
         Taquillero taquillero = new Taquillero("Pedro", servicioTaquilla);
         Administrador administrador = new Administrador("Laura", servicioAdministracion);
@@ -72,6 +78,10 @@ public class Main {
         taquillero.registrarSalida("B-07", LocalDateTime.of(2026, 11, 27, 12, 0), tarjeta);
         taquillero.registrarSalida("DEF456", LocalDateTime.of(2026, 11, 27, 17, 0), efectivo);
         taquillero.registrarSalida("ZZZ000", LocalDateTime.of(2026, 11, 27, 17, 5), efectivo);
+
+        // PARTE 3: la camioneta de Jorge Perez entra a las 13:00 y sale a las 15:30 pagando con Daviplata.
+        taquillero.registrarEntrada(new Vehiculo("JKL321", camioneta), jorge, LocalDateTime.of(2026, 11, 27, 13, 0));
+        taquillero.registrarSalida("JKL321", LocalDateTime.of(2026, 11, 27, 15, 30), daviplata);
 
         administrador.cerrarCaja();
         administrador.generarReporteMensual();

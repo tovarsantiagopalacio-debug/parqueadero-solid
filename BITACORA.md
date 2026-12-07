@@ -235,3 +235,38 @@ es un dato del dominio, no una dependencia.
   lo que ahora permite el DIP.
 - *¿Por qué las interfaces están en el paquete `servicio` y no junto a sus implementaciones?*
   Porque las define el módulo de alto nivel según su necesidad; las implementaciones apuntan a él.
+
+## Fase 6. Parte 3: extensión (camioneta y Daviplata)
+
+**Pedido del parqueadero.**
+- **Camioneta:** se identifica por placa, $5.000 por hora o fracción, **1 cupo**, línea `Camionetas:` en el reporte mensual.
+- **Daviplata:** sin recargo, referencia `DAVIPLATA-` + consecutivo desde 2001, línea `Daviplata:` en el cierre de caja.
+- Escenario nuevo (después de las salidas y antes del cierre de caja): entrada de la camioneta `JKL321`
+  de Jorge Perez a las 13:00, salida a las 15:30 pagando con Daviplata.
+
+**Qué se hizo (y es la prueba del OCP):**
+
+| Archivo | Acción |
+|---|---|
+| `modelo/TipoCamioneta.java` | **creado** (nombre, etiqueta, 1 cupo, $5.000) |
+| `pago/Daviplata.java` | **creado** (sin recargo, referencia con consecutivo desde 2001) |
+| `app/Main.java` | **modificado**: se crean los dos objetos, se registran en las listas y se agrega el escenario |
+| Todo lo demás (`Tarifario`, `Caja`, servicios, impresoras, roles, repositorio) | **no se tocó** (se comprobó con `git status`: solo `Main` aparece como modificado) |
+
+No se agregó ningún condicional por tipo de vehículo ni por medio de pago. Las líneas `Camionetas:` y
+`Daviplata:` salen solas porque los reportes recorren los tipos y medios que reciben.
+
+**Verificación (punto 5 del enunciado):** el tiquete de la camioneta muestra `$15.000` (3 h × $5.000) y
+`DAVIPLATA-2001`; el cierre de caja muestra `Daviplata: $15.000` y total `$30.654` (15.654 + 15.000); el
+reporte mensual muestra `Camionetas: 1` e ingresos `$30.654`. La salida completa quedó en
+`salida-esperada-parte3.txt` (generada por el programa y comprobada contra esos valores). Su diferencia con
+`salida-esperada.txt` son solo las líneas nuevas (más Total e Ingresos, que cambian por el nuevo ingreso).
+
+**Para sustentar**
+- *¿Cómo demuestras que el diseño es OCP?* Para soportar camioneta y Daviplata solo se crearon dos
+  clases y se registraron en `Main`; ninguna clase que ya funcionaba se modificó. Antes habría que haber
+  editado el `switch` de cupos, el `if` de tarifa, la caja y los dos reportes.
+- *¿Por qué el cupo de la camioneta no afecta a los carros?* Los cupos se cuentan por nombre de tipo
+  (`contarActivosPorTipo`), y cada tipo trae su propio límite.
+- *¿Y el consecutivo de Daviplata?* Es estado propio de `Daviplata` (empieza en 2000 y se incrementa
+  antes de usarse), igual que el de Nequi (1000 → primera referencia 1001).

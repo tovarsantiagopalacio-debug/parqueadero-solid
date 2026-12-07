@@ -5,7 +5,7 @@ import java.util.Optional;
 /**
  * Lo que VARÍA entre pagar en efectivo, con tarjeta o con Nequi (y mañana con Daviplata).
  *
- * CAMBIO (OCP, guía 6): el medio de pago era un String evaluado con un switch en Caja
+ * CAMBIO (OCP, guía 6): el medio de pago era un String evaluado con una selección múltiple en Caja
  * (recargo, referencia y total de cada medio) y repetido en el cierre de caja. Agregar un
  * medio obligaba a editar esos métodos. Ahora cada medio es una clase con sus propias reglas.
  */

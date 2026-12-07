@@ -5,7 +5,7 @@ package parqueadero.modelo;
  * su nombre, su etiqueta en el reporte, sus cupos y su tarifa por hora.
  *
  * CAMBIO (OCP, guía 6): estos datos estaban repartidos en 4 condicionales por tipo
- * (un switch de cupos en registrarEntrada, un if de tarifa en registrarSalida y los contadores
+ * (una selección múltiple de cupos en registrarEntrada, un if de tarifa en registrarSalida y los contadores
  * por tipo en el reporte mensual). Agregar un tipo obligaba a EDITAR código que ya funcionaba.
  *
  * Ahora cada tipo es una clase que implementa esta interfaz. Un tipo nuevo es una clase nueva
