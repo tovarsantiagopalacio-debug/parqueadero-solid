@@ -1,14 +1,16 @@
 package parqueadero.servicio;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Registro;
+import parqueadero.modelo.TipoVehiculo;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.presentacion.ImpresoraReportes;
+import parqueadero.pago.MedioPago;
 import parqueadero.presentacion.ImpresoraTiquetes;
 import parqueadero.repositorio.RepositorioMemoria;
 import parqueadero.roles.OperacionesAdministracion;
@@ -20,8 +22,8 @@ import parqueadero.roles.OperacionesTaquilla;
  * flujo de entrada y salida y delega cada responsabilidad en una clase propia:
  * Tarifario, ControlCupos, Caja, ImpresoraTiquetes e ImpresoraReportes.
  *
- * Pendiente para otras fases: las dependencias se siguen creando con new (DIP) y todavía hay
- * condicionales por tipo de vehículo y medio de pago (OCP).
+ * Pendiente para la fase DIP: el repositorio, el notificador y las impresoras se siguen
+ * creando con new dentro de esta clase.
  */
 public class ParqueaderoService implements OperacionesTaquilla, OperacionesAdministracion {
     // CAMBIO (ISP): el servicio cumple las dos interfaces pequeñas; cada rol recibe solo la suya.
@@ -30,24 +32,30 @@ public class ParqueaderoService implements OperacionesTaquilla, OperacionesAdmin
     private RepositorioMemoria repositorio = new RepositorioMemoria();
     private NotificadorCorreo notificador = new NotificadorCorreo();
     private Tarifario tarifario = new Tarifario();
-    private ControlCupos controlCupos = new ControlCupos();
-    private Caja caja = new Caja();
+    private Caja caja;
     private ImpresoraTiquetes tiquetes = new ImpresoraTiquetes();
     private ImpresoraReportes reportes = new ImpresoraReportes();
+    private final List<TipoVehiculo> tiposVehiculo;
+
+    /**
+     * CAMBIO (OCP): el servicio ya no conoce cuáles tipos de vehículo ni cuáles medios de pago
+     * existen; se los entregan al armar la aplicación (Main). Así una camioneta o Daviplata
+     * no obligan a modificar esta clase.
+     */
+    public ParqueaderoService(List<TipoVehiculo> tiposVehiculo, List<MedioPago> mediosPago) {
+        this.tiposVehiculo = tiposVehiculo;
+        this.caja = new Caja(mediosPago);
+    }
 
     @Override
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
         // CAMBIO (LSP): todo vehículo tiene identificador; ya no se pregunta por el tipo concreto (Bicicleta).
         String identificador = vehiculo.getIdentificador();
 
-        OptionalInt cupos = controlCupos.cuposDe(vehiculo.getTipo());
-        if (cupos.isEmpty()) {
-            System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
-            return;
-        }
-
-        if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos.getAsInt()) {
-            System.out.println("No hay cupo para " + vehiculo.getTipo() + " (" + identificador + ")");
+        // CAMBIO (OCP): los cupos los dice el propio tipo (antes, un switch por tipo en esta clase).
+        // Ya no existe el caso "tipo no soportado": un tipo siempre es un TipoVehiculo válido.
+        if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= vehiculo.getTipo().cupos()) {
+            System.out.println("No hay cupo para " + vehiculo.getTipo().nombre() + " (" + identificador + ")");
             System.out.println();
             return;
         }
@@ -58,7 +66,7 @@ public class ParqueaderoService implements OperacionesTaquilla, OperacionesAdmin
     }
 
     @Override
-    public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
+    public void registrarSalida(String identificador, LocalDateTime hora, MedioPago medioPago) {
         Registro registro = repositorio.buscarActivo(identificador);
         if (registro == null) {
             System.out.println("No se encontro el vehiculo " + identificador);
@@ -73,14 +81,11 @@ public class ParqueaderoService implements OperacionesTaquilla, OperacionesAdmin
         // mensualidad...). Antes eran un if sobre un boolean y una pregunta por el tipo concreto del cliente.
         valor = registro.getCliente().getPlan().aplicar(valor);
 
-        Optional<ResultadoCobro> cobro = caja.cobrar(medioPago, valor);
-        if (cobro.isEmpty()) {
-            System.out.println("Medio de pago no valido: " + medioPago);
-            System.out.println();
-            return;
-        }
-        valor = cobro.get().valor();
-        String referencia = cobro.get().referencia();
+        // CAMBIO (OCP): cada medio de pago sabe su recargo y su referencia (antes, un switch en
+        // Caja). Ya no existe el caso "medio no valido": un medio siempre es un MedioPago válido.
+        valor = medioPago.aplicarRecargo(valor);
+        Optional<String> referencia = medioPago.generarReferencia();
+        caja.registrar(medioPago, valor);
 
         // CAMBIO (LSP): pagar() siempre funciona; con mensualidad el valor es 0.
         registro.getCliente().pagar(valor);
@@ -104,7 +109,7 @@ public class ParqueaderoService implements OperacionesTaquilla, OperacionesAdmin
 
     @Override
     public void generarReporteMensual() {
-        reportes.imprimirReporteMensual(repositorio.listar());
+        reportes.imprimirReporteMensual(repositorio.listar(), tiposVehiculo);
     }
 
     @Override

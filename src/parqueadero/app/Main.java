@@ -1,14 +1,21 @@
 package parqueadero.app;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
-import parqueadero.modelo.Bicicleta;
-import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.PlanEstudiante;
 import parqueadero.modelo.PlanMensualidad;
 import parqueadero.modelo.PlanNormal;
-import parqueadero.modelo.Moto;
+import parqueadero.modelo.TipoBicicleta;
+import parqueadero.modelo.TipoCarro;
+import parqueadero.modelo.TipoMoto;
+import parqueadero.modelo.TipoVehiculo;
+import parqueadero.modelo.Vehiculo;
+import parqueadero.pago.Efectivo;
+import parqueadero.pago.MedioPago;
+import parqueadero.pago.Nequi;
+import parqueadero.pago.Tarjeta;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
 import parqueadero.servicio.ParqueaderoService;
@@ -16,27 +23,36 @@ import parqueadero.servicio.ParqueaderoService;
 public class Main {
 
     public static void main(String[] args) {
-        ParqueaderoService servicio = new ParqueaderoService();
+        // CAMBIO (OCP): aquí se decide qué tipos de vehículo y qué medios de pago existen.
+        // Las decisiones no desaparecen: se concentran en un solo lugar, el punto de armado.
+        TipoVehiculo carro = new TipoCarro();
+        TipoVehiculo moto = new TipoMoto();
+        TipoVehiculo bicicleta = new TipoBicicleta();
+        MedioPago efectivo = new Efectivo();
+        MedioPago tarjeta = new Tarjeta();
+        MedioPago nequi = new Nequi();
+
+        ParqueaderoService servicio = new ParqueaderoService(
+                List.of(carro, moto, bicicleta), List.of(efectivo, tarjeta, nequi));
         Taquillero taquillero = new Taquillero("Pedro", servicio);
         Administrador administrador = new Administrador("Laura", servicio);
 
-        // CAMBIO (LSP): el plan de cada cliente se indica aquí, donde se arma la aplicación.
         Cliente ana = new Cliente("Ana Gomez", "ana@correo.com", new PlanNormal());
         Cliente luis = new Cliente("Luis Rios", null, new PlanEstudiante());
         Cliente marta = new Cliente("Marta Lopez", "marta@correo.com", new PlanMensualidad());
         Cliente jorge = new Cliente("Jorge Perez", null, new PlanNormal());
 
-        taquillero.registrarEntrada(new Carro("ABC123"), ana, LocalDateTime.of(2026, 11, 27, 8, 0));
-        taquillero.registrarEntrada(new Moto("XYZ98F"), luis, LocalDateTime.of(2026, 11, 27, 8, 15));
-        taquillero.registrarEntrada(new Bicicleta("B-07"), luis, LocalDateTime.of(2026, 11, 27, 8, 30));
-        taquillero.registrarEntrada(new Carro("DEF456"), marta, LocalDateTime.of(2026, 11, 27, 9, 0));
-        taquillero.registrarEntrada(new Carro("GHI789"), jorge, LocalDateTime.of(2026, 11, 27, 9, 10));
+        taquillero.registrarEntrada(new Vehiculo("ABC123", carro), ana, LocalDateTime.of(2026, 11, 27, 8, 0));
+        taquillero.registrarEntrada(new Vehiculo("XYZ98F", moto), luis, LocalDateTime.of(2026, 11, 27, 8, 15));
+        taquillero.registrarEntrada(new Vehiculo("B-07", bicicleta), luis, LocalDateTime.of(2026, 11, 27, 8, 30));
+        taquillero.registrarEntrada(new Vehiculo("DEF456", carro), marta, LocalDateTime.of(2026, 11, 27, 9, 0));
+        taquillero.registrarEntrada(new Vehiculo("GHI789", carro), jorge, LocalDateTime.of(2026, 11, 27, 9, 10));
 
-        taquillero.registrarSalida("ABC123", LocalDateTime.of(2026, 11, 27, 10, 20), "EFECTIVO");
-        taquillero.registrarSalida("XYZ98F", LocalDateTime.of(2026, 11, 27, 9, 0), "NEQUI");
-        taquillero.registrarSalida("B-07", LocalDateTime.of(2026, 11, 27, 12, 0), "TARJETA");
-        taquillero.registrarSalida("DEF456", LocalDateTime.of(2026, 11, 27, 17, 0), "EFECTIVO");
-        taquillero.registrarSalida("ZZZ000", LocalDateTime.of(2026, 11, 27, 17, 5), "EFECTIVO");
+        taquillero.registrarSalida("ABC123", LocalDateTime.of(2026, 11, 27, 10, 20), efectivo);
+        taquillero.registrarSalida("XYZ98F", LocalDateTime.of(2026, 11, 27, 9, 0), nequi);
+        taquillero.registrarSalida("B-07", LocalDateTime.of(2026, 11, 27, 12, 0), tarjeta);
+        taquillero.registrarSalida("DEF456", LocalDateTime.of(2026, 11, 27, 17, 0), efectivo);
+        taquillero.registrarSalida("ZZZ000", LocalDateTime.of(2026, 11, 27, 17, 5), efectivo);
 
         administrador.cerrarCaja();
         administrador.generarReporteMensual();

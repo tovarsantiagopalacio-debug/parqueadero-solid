@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import parqueadero.modelo.Registro;
+import parqueadero.modelo.TipoVehiculo;
 
 public class RepositorioMemoria {
 
@@ -15,7 +16,6 @@ public class RepositorioMemoria {
 
     public Registro buscarActivo(String identificador) {
         for (Registro r : registros) {
-            // CAMBIO (encapsulamiento): se usan getters porque Registro ya no tiene campos públicos.
             if (r.getIdentificador().equals(identificador) && r.isActivo()) {
                 return r;
             }
@@ -23,10 +23,11 @@ public class RepositorioMemoria {
         return null;
     }
 
-    public int contarActivosPorTipo(String tipo) {
+    // CAMBIO (OCP): recibe el TipoVehiculo en vez de un String; se compara por nombre.
+    public int contarActivosPorTipo(TipoVehiculo tipo) {
         int cantidad = 0;
         for (Registro r : registros) {
-            if (r.getTipo().equals(tipo) && r.isActivo()) {
+            if (r.getTipo().nombre().equals(tipo.nombre()) && r.isActivo()) {
                 cantidad++;
             }
         }

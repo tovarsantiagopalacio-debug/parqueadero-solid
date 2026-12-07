@@ -1,22 +1,20 @@
 package parqueadero.modelo;
 
 /**
- * Un vehículo que entra al parqueadero.
+ * Un vehículo que entra al parqueadero: un identificador (placa o ficha) y un tipo.
  *
- * CAMBIO (LSP, guía 7): antes la promesa de Vehiculo era "todo vehículo tiene placa"
- * (getPlaca), pero Bicicleta no tenía placa y lanzaba la excepción de 'operación no soportada'.
- * Una subclase que no puede cumplir lo que promete su superclase no es sustituible.
- *
- * Ahora la promesa es la realmente común a los tres: todo vehículo tiene un
- * IDENTIFICADOR (la placa de un carro o una moto, la ficha de una bicicleta).
- * Así ya nadie necesita preguntar "¿es una bicicleta?" para pedirlo.
+ * CAMBIO (OCP, guía 6): antes el tipo era un String ("CARRO") y había una subclase por tipo
+ * (Carro, Moto, Bicicleta) que solo fijaba ese String. Ahora el tipo es un objeto
+ * TipoVehiculo que trae sus propias reglas, así que las subclases ya no hacen falta
+ * (se eliminaron) y un tipo mal escrito deja de ser posible: antes "carro " fallaba al
+ * ejecutar; ahora ni compila.
  */
 public class Vehiculo {
 
-    protected String identificador;
-    protected String tipo;
+    private final String identificador;
+    private final TipoVehiculo tipo;
 
-    public Vehiculo(String identificador, String tipo) {
+    public Vehiculo(String identificador, TipoVehiculo tipo) {
         this.identificador = identificador;
         this.tipo = tipo;
     }
@@ -25,7 +23,7 @@ public class Vehiculo {
         return identificador;
     }
 
-    public String getTipo() {
+    public TipoVehiculo getTipo() {
         return tipo;
     }
 }

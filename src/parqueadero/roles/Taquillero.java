@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Vehiculo;
+import parqueadero.pago.MedioPago;
 
 /**
  * CAMBIO (ISP, guía 8): implementa solo OperacionesTaquilla. Antes estaba obligado a
@@ -32,7 +33,7 @@ public class Taquillero implements OperacionesTaquilla {
     }
 
     @Override
-    public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
+    public void registrarSalida(String identificador, LocalDateTime hora, MedioPago medioPago) {
         operaciones.registrarSalida(identificador, hora, medioPago);
     }
 }

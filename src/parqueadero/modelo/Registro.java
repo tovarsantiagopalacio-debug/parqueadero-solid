@@ -2,6 +2,8 @@ package parqueadero.modelo;
 
 import java.time.LocalDateTime;
 
+import parqueadero.pago.MedioPago;
+
 /**
  * Un paso por el parqueadero: desde que entra un vehículo hasta que sale.
  *
@@ -9,19 +11,21 @@ import java.time.LocalDateTime;
  * públicos que cualquiera podía modificar (olor: obsesión por los primitivos / sin reglas).
  * Ahora los campos son privados y la única forma de cerrar el registro es {@link #cerrar},
  * así el estado siempre queda consistente (si hay salida, ya no está activo).
+ *
+ * CAMBIO (OCP): el tipo y el medio de pago son objetos (TipoVehiculo, MedioPago), no Strings.
  */
 public class Registro {
 
     private final String identificador;
-    private final String tipo;
+    private final TipoVehiculo tipo;
     private final Cliente cliente;
     private final LocalDateTime horaEntrada;
     private LocalDateTime horaSalida;
     private double valor;
-    private String medioPago;
+    private MedioPago medioPago;
     private boolean activo;
 
-    public Registro(String identificador, String tipo, Cliente cliente, LocalDateTime horaEntrada) {
+    public Registro(String identificador, TipoVehiculo tipo, Cliente cliente, LocalDateTime horaEntrada) {
         this.identificador = identificador;
         this.tipo = tipo;
         this.cliente = cliente;
@@ -30,7 +34,7 @@ public class Registro {
     }
 
     /** Registra la salida: guarda hora, valor y medio de pago, y deja el registro inactivo. */
-    public void cerrar(LocalDateTime horaSalida, double valor, String medioPago) {
+    public void cerrar(LocalDateTime horaSalida, double valor, MedioPago medioPago) {
         this.horaSalida = horaSalida;
         this.valor = valor;
         this.medioPago = medioPago;
@@ -41,7 +45,7 @@ public class Registro {
         return identificador;
     }
 
-    public String getTipo() {
+    public TipoVehiculo getTipo() {
         return tipo;
     }
 
@@ -61,7 +65,7 @@ public class Registro {
         return valor;
     }
 
-    public String getMedioPago() {
+    public MedioPago getMedioPago() {
         return medioPago;
     }
 

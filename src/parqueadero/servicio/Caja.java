@@ -1,66 +1,54 @@
 package parqueadero.servicio;
 
-import java.util.Optional;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import parqueadero.pago.MedioPago;
 
 /**
- * La caja: aplica el recargo del medio de pago, genera la referencia y acumula los totales
- * del día hasta el cierre.
+ * La caja: acumula, por medio de pago, lo recaudado en el día hasta el cierre.
  *
- * CAMBIO (SRP, guía 5): los tres totales y el consecutivo de Nequi eran campos sueltos del
- * servicio, mezclados con tarifas, tiquetes y correos. Razón de cambio propia: las reglas
- * de recaudo.
+ * CAMBIO (OCP, guía 6): antes tenía un campo y un case por cada medio (totalEfectivo,
+ * totalTarjeta, totalNequi). Ahora guarda un total por cada MedioPago que recibe en el
+ * constructor (en ese orden), sin conocer cuáles son. Un medio nuevo se agrega a la lista
+ * al armar la aplicación y la caja no cambia.
  *
- * Nota: todavía tiene un switch por medio de pago; se elimina en la fase OCP.
+ * El recargo y la referencia dejaron de ser asunto de la caja: son reglas de cada medio.
  */
 public class Caja {
 
-    private double totalEfectivo = 0;
-    private double totalTarjeta = 0;
-    private double totalNequi = 0;
-    private int consecutivoNequi = 1000;
+    private final Map<MedioPago, Double> totales = new LinkedHashMap<>();
 
-    /** Cobra con el medio dado; vacío si el medio de pago no existe. */
-    public Optional<ResultadoCobro> cobrar(String medioPago, double valor) {
-        String referencia = "";
-        switch (medioPago) {
-            case "EFECTIVO":
-                totalEfectivo = totalEfectivo + valor;
-                break;
-            case "TARJETA":
-                valor = valor + (valor * 0.03);
-                totalTarjeta = totalTarjeta + valor;
-                break;
-            case "NEQUI":
-                consecutivoNequi++;
-                referencia = "NEQUI-" + consecutivoNequi;
-                totalNequi = totalNequi + valor;
-                break;
-            default:
-                return Optional.empty();
+    public Caja(List<MedioPago> medios) {
+        for (MedioPago medio : medios) {
+            totales.put(medio, 0.0);
         }
-        return Optional.of(new ResultadoCobro(valor, referencia));
     }
 
-    public double totalEfectivo() {
-        return totalEfectivo;
+    public void registrar(MedioPago medio, double valor) {
+        if (!totales.containsKey(medio)) {
+            throw new IllegalArgumentException("Medio de pago no registrado en la caja: " + medio.nombre());
+        }
+        totales.put(medio, totales.get(medio) + valor);
     }
 
-    public double totalTarjeta() {
-        return totalTarjeta;
-    }
-
-    public double totalNequi() {
-        return totalNequi;
+    /** Totales por medio de pago, en el orden en que se registraron los medios. */
+    public Map<MedioPago, Double> totalesPorMedio() {
+        return Collections.unmodifiableMap(totales);
     }
 
     public double total() {
-        return totalEfectivo + totalTarjeta + totalNequi;
+        double suma = 0;
+        for (double valor : totales.values()) {
+            suma = suma + valor;
+        }
+        return suma;
     }
 
-    /** Deja los totales en cero (después del cierre de caja). El consecutivo NO se reinicia. */
+    /** Deja los totales en cero (después del cierre de caja). */
     public void reiniciar() {
-        totalEfectivo = 0;
-        totalTarjeta = 0;
-        totalNequi = 0;
+        totales.replaceAll((medio, valor) -> 0.0);
     }
 }

@@ -137,3 +137,51 @@ porque no existe en su interfaz → un error que antes era de **ejecución** (ex
   caja, reporte y promoción juntas en administración.
 - *¿Por qué los roles reciben la interfaz y no `ParqueaderoService`?* Para depender de lo mínimo
   que necesitan (preparación para DIP).
+
+## Fase 4. OCP: abierto/cerrado
+
+**Diagnóstico (guía 6).** Los dos cambios que ya anunció el parqueadero (camionetas y
+Daviplata) obligaban a **editar** código que ya funcionaba. Dónde estaba cada condicional:
+
+| Qué varía | Dónde estaba el condicional | Cuántos lugares había que editar para agregar uno nuevo |
+|---|---|---|
+| Tipo de vehículo | `switch` de cupos (`registrarEntrada`), `if` de tarifa (`registrarSalida`), contadores en el reporte mensual | 3 métodos (+ una subclase nueva) |
+| Medio de pago | `switch` en `Caja.cobrar` (recargo, referencia, total) y una línea por medio en el cierre de caja | 2 métodos + un campo nuevo |
+
+Además, tipo y medio eran `String`: escribir `"carro "` con un espacio fallaba **al ejecutar**
+(guía 6, paso 5), no al compilar.
+
+**Solución: polimorfismo.** Se separa lo que varía detrás de una interfaz y una clase por variante:
+
+- `TipoVehiculo` (nombre, etiqueta de reporte, cupos, tarifa por hora) → `TipoCarro`,
+  `TipoMoto`, `TipoBicicleta`. Las subclases `Carro`/`Moto`/`Bicicleta` se eliminaron: solo fijaban
+  un String y ahora el tipo es un objeto con sus reglas. `Vehiculo` recibe el tipo por constructor.
+- `MedioPago` (nombre, etiqueta de cierre, recargo, referencia) → `Efectivo`, `Tarjeta`, `Nequi`.
+  El consecutivo de Nequi es ahora estado propio de `Nequi`.
+- `Tarifario` ya no tiene `if`: `horas * tipo.tarifaPorHora()`.
+- `Caja` guarda un total **por cada** `MedioPago` que recibe (sin conocer cuáles son).
+- `ImpresoraReportes` recorre los tipos y los medios que recibe y cada uno aporta su etiqueta.
+- Desaparecen dos ramas imposibles ("tipo no soportado" y "medio de pago no valido"): con
+  objetos un tipo o medio inválido ya no se puede escribir (error de compilación, no de ejecución).
+  El escenario del taller nunca pasa por ellas, por eso la salida no cambia.
+
+**¿Y quién decide qué clase crear?** (guía 6, "¿y quién decide?") La decisión no desaparece: se
+mueve a **un solo lugar**, `Main`, donde se arma la aplicación y se entregan las listas de tipos y
+medios al servicio.
+
+**Detalle numérico:** las fórmulas se copiaron tal cual (`valor + (valor * 0.03)`,
+`valor - (valor * 0.10)`) para que los `double` den exactamente los mismos resultados.
+
+**Verificación:** `./verificar.sh` → salida idéntica; `grep` ya no encuentra `switch`, ni
+`equals("...")` por tipo o medio fuera de las clases de cada variante.
+
+**Para sustentar**
+- *¿Qué significa "abierto a extensión, cerrado a modificación"?* Se agrega comportamiento nuevo
+  creando clases nuevas sin editar las que ya funcionan. Prueba: para camioneta y Daviplata solo
+  se crean clases y se cambia `Main` (ver fase 6).
+- *¿Cerrado a qué?* (guía 6) No se cierra "todo": se cierra frente al **cambio que se espera**
+  (nuevos tipos de vehículo y de pago). Hacerlo frente a cambios que nunca llegan es YAGNI.
+- *¿Por qué una clase por tipo si solo cambian cuatro datos?* Por claridad con el curso:
+  es el patrón interfaz + una clase por variante de la guía 6. Con solo datos, una única clase
+  parametrizada también serviría; se eligió la forma del curso porque cada tipo podría tener
+  reglas propias distintas más adelante (p. ej. tarifa con tope de la guía 6).
