@@ -1,8 +1,8 @@
 package parqueadero.servicio;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalInt;
 
 import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Cliente;
@@ -10,17 +10,28 @@ import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.presentacion.ImpresoraReportes;
+import parqueadero.presentacion.ImpresoraTiquetes;
 import parqueadero.repositorio.RepositorioMemoria;
 
+/**
+ * CAMBIO (SRP, guía 5): antes esta clase hacía todo (cupos, tarifas, cobro, tiquetes,
+ * totales de caja, reportes y correos: "clase dios", baja cohesión). Ahora solo ORQUESTA el
+ * flujo de entrada y salida y delega cada responsabilidad en una clase propia:
+ * Tarifario, ControlCupos, Caja, ImpresoraTiquetes e ImpresoraReportes.
+ *
+ * Pendiente para otras fases: las dependencias se siguen creando con new (DIP), todavía hay
+ * instanceof y condicionales por tipo (LSP/OCP).
+ */
 public class ParqueaderoService {
 
     private RepositorioMemoria repositorio = new RepositorioMemoria();
     private NotificadorCorreo notificador = new NotificadorCorreo();
-
-    private double totalEfectivo = 0;
-    private double totalTarjeta = 0;
-    private double totalNequi = 0;
-    private int consecutivoNequi = 1000;
+    private Tarifario tarifario = new Tarifario();
+    private ControlCupos controlCupos = new ControlCupos();
+    private Caja caja = new Caja();
+    private ImpresoraTiquetes tiquetes = new ImpresoraTiquetes();
+    private ImpresoraReportes reportes = new ImpresoraReportes();
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
         String identificador;
@@ -30,45 +41,21 @@ public class ParqueaderoService {
             identificador = vehiculo.getPlaca();
         }
 
-        int cupos;
-        switch (vehiculo.getTipo()) {
-            case "CARRO":
-                cupos = 2;
-                break;
-            case "MOTO":
-                cupos = 3;
-                break;
-            case "BICICLETA":
-                cupos = 5;
-                break;
-            default:
-                System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
-                return;
+        OptionalInt cupos = controlCupos.cuposDe(vehiculo.getTipo());
+        if (cupos.isEmpty()) {
+            System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
+            return;
         }
 
-        if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {
+        if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos.getAsInt()) {
             System.out.println("No hay cupo para " + vehiculo.getTipo() + " (" + identificador + ")");
             System.out.println();
             return;
         }
 
-        Registro registro = new Registro();
-        registro.identificador = identificador;
-        registro.tipo = vehiculo.getTipo();
-        registro.cliente = cliente;
-        registro.horaEntrada = hora;
-        registro.activo = true;
+        Registro registro = new Registro(identificador, vehiculo.getTipo(), cliente, hora);
         repositorio.guardar(registro);
-
-        System.out.println("==============================");
-        System.out.println("     PARQUEADERO EL PARQUE");
-        System.out.println("      TIQUETE DE ENTRADA");
-        System.out.println("==============================");
-        System.out.println("Vehiculo: " + vehiculo.getTipo() + " " + identificador);
-        System.out.println("Cliente:  " + cliente.getNombre());
-        System.out.println("Entrada:  " + hora.toLocalTime());
-        System.out.println("==============================");
-        System.out.println();
+        tiquetes.imprimirEntrada(registro);
     }
 
     public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
@@ -79,131 +66,54 @@ public class ParqueaderoService {
             return;
         }
 
-        long minutos = Duration.between(registro.horaEntrada, hora).toMinutes();
-        long horas = minutos / 60;
-        if (minutos % 60 != 0) {
-            horas = horas + 1;
-        }
+        long horas = tarifario.horasCobradas(registro.getHoraEntrada(), hora);
+        double valor = tarifario.valorBase(registro.getTipo(), horas);
 
-        double valor;
-        if (registro.tipo.equals("CARRO")) {
-            valor = horas * 4000;
-        } else if (registro.tipo.equals("MOTO")) {
-            valor = horas * 2000;
-        } else if (registro.tipo.equals("BICICLETA")) {
-            valor = horas * 500;
-        } else {
-            valor = 0;
-        }
-
-        if (registro.cliente.isEstudiante()) {
+        if (registro.getCliente().isEstudiante()) {
             valor = valor - (valor * 0.10);
         }
 
-        if (registro.cliente instanceof ClienteMensualidad) {
+        if (registro.getCliente() instanceof ClienteMensualidad) {
             valor = 0;
         }
 
-        String referencia = "";
-        switch (medioPago) {
-            case "EFECTIVO":
-                totalEfectivo = totalEfectivo + valor;
-                break;
-            case "TARJETA":
-                valor = valor + (valor * 0.03);
-                totalTarjeta = totalTarjeta + valor;
-                break;
-            case "NEQUI":
-                consecutivoNequi++;
-                referencia = "NEQUI-" + consecutivoNequi;
-                totalNequi = totalNequi + valor;
-                break;
-            default:
-                System.out.println("Medio de pago no valido: " + medioPago);
-                System.out.println();
-                return;
+        Optional<ResultadoCobro> cobro = caja.cobrar(medioPago, valor);
+        if (cobro.isEmpty()) {
+            System.out.println("Medio de pago no valido: " + medioPago);
+            System.out.println();
+            return;
+        }
+        valor = cobro.get().valor();
+        String referencia = cobro.get().referencia();
+
+        if (!(registro.getCliente() instanceof ClienteMensualidad)) {
+            registro.getCliente().pagar(valor);
         }
 
-        if (!(registro.cliente instanceof ClienteMensualidad)) {
-            registro.cliente.pagar(valor);
-        }
+        registro.cerrar(hora, valor, medioPago);
 
-        registro.horaSalida = hora;
-        registro.valor = valor;
-        registro.medioPago = medioPago;
-        registro.activo = false;
+        tiquetes.imprimirSalida(registro, horas, referencia);
 
-        System.out.println("==============================");
-        System.out.println("     PARQUEADERO EL PARQUE");
-        System.out.println("      TIQUETE DE SALIDA");
-        System.out.println("==============================");
-        System.out.println("Vehiculo: " + registro.tipo + " " + registro.identificador);
-        System.out.println("Cliente:  " + registro.cliente.getNombre());
-        System.out.println("Entrada:  " + registro.horaEntrada.toLocalTime());
-        System.out.println("Salida:   " + hora.toLocalTime());
-        System.out.println("Tiempo:   " + horas + " h");
-        if (registro.cliente instanceof ClienteMensualidad) {
-            System.out.println("Valor:    Mensualidad");
-        } else {
-            System.out.println("Valor:    " + String.format(Locale.ROOT, "$%,.0f", valor).replace(',', '.'));
-        }
-        System.out.println("Pago:     " + medioPago);
-        if (!referencia.equals("")) {
-            System.out.println("Ref.:     " + referencia);
-        }
-        System.out.println("==============================");
-
-        if (registro.cliente.getCorreo() != null) {
-            notificador.enviar(registro.cliente.getCorreo(), "Salida registrada",
-                    "Su vehiculo " + registro.identificador + " salio a las " + hora.toLocalTime() + ".");
+        if (registro.getCliente().getCorreo() != null) {
+            notificador.enviar(registro.getCliente().getCorreo(), "Salida registrada",
+                    "Su vehiculo " + registro.getIdentificador() + " salio a las " + hora.toLocalTime() + ".");
         }
         System.out.println();
     }
 
     public void cerrarCaja() {
-        double total = totalEfectivo + totalTarjeta + totalNequi;
-        System.out.println("======= CIERRE DE CAJA =======");
-        System.out.println("Efectivo: " + String.format(Locale.ROOT, "$%,.0f", totalEfectivo).replace(',', '.'));
-        System.out.println("Tarjeta:  " + String.format(Locale.ROOT, "$%,.0f", totalTarjeta).replace(',', '.'));
-        System.out.println("Nequi:    " + String.format(Locale.ROOT, "$%,.0f", totalNequi).replace(',', '.'));
-        System.out.println("Total:    " + String.format(Locale.ROOT, "$%,.0f", total).replace(',', '.'));
-        System.out.println("==============================");
-        System.out.println();
-        totalEfectivo = 0;
-        totalTarjeta = 0;
-        totalNequi = 0;
+        reportes.imprimirCierreDeCaja(caja);
+        caja.reiniciar();
     }
 
     public void generarReporteMensual() {
-        int carros = 0;
-        int motos = 0;
-        int bicicletas = 0;
-        double ingresos = 0;
-        for (Registro r : repositorio.listar()) {
-            if (r.tipo.equals("CARRO")) {
-                carros++;
-            } else if (r.tipo.equals("MOTO")) {
-                motos++;
-            } else if (r.tipo.equals("BICICLETA")) {
-                bicicletas++;
-            }
-            if (!r.activo) {
-                ingresos = ingresos + r.valor;
-            }
-        }
-        System.out.println("====== REPORTE MENSUAL =======");
-        System.out.println("Carros:     " + carros);
-        System.out.println("Motos:      " + motos);
-        System.out.println("Bicicletas: " + bicicletas);
-        System.out.println("Ingresos:   " + String.format(Locale.ROOT, "$%,.0f", ingresos).replace(',', '.'));
-        System.out.println("==============================");
-        System.out.println();
+        reportes.imprimirReporteMensual(repositorio.listar());
     }
 
     public void enviarCorreoPromocional(String mensaje) {
         for (Registro r : repositorio.listar()) {
-            if (r.cliente.getCorreo() != null) {
-                notificador.enviar(r.cliente.getCorreo(), "Promocion", mensaje);
+            if (r.getCliente().getCorreo() != null) {
+                notificador.enviar(r.getCliente().getCorreo(), "Promocion", mensaje);
             }
         }
         System.out.println();
