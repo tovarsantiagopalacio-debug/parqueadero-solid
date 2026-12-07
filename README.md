@@ -48,7 +48,9 @@ Después de cada paso se ejecutó `./verificar.sh`: la salida fue idéntica a `s
 |---|---|
 | Camioneta: $5.000 por hora o fracción, 1 cupo, línea `Camionetas:` | `modelo/TipoCamioneta.java` (nuevo) |
 | Daviplata: sin recargo, referencia `DAVIPLATA-` desde 2001, línea `Daviplata:` | `pago/Daviplata.java` (nuevo) |
-| Registro de ambos y escenario de `JKL321` (Jorge Perez, 13:00 a 15:30, Daviplata) | `app/Main.java` (único archivo existente modificado) |
+| Registro de ambos y escenario de `JKL321` (Jorge Perez, 13:00 a 15:30, Daviplata) | `app/Main.java` (único archivo de código existente modificado) |
+
+En ese mismo commit solo se reformularon dos comentarios (`TipoVehiculo` y `MedioPago`) para que la búsqueda de `switch` del punto de verificación no diera falsos positivos; no cambió ninguna línea de código.
 
 Comprobación del enunciado: el tiquete de la camioneta muestra `$15.000` y `DAVIPLATA-2001`; el cierre de caja
 muestra `Daviplata: $15.000` y total `$30.654`; el reporte mensual muestra `Camionetas: 1` e ingresos `$30.654`.

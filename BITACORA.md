@@ -251,7 +251,8 @@ es un dato del dominio, no una dependencia.
 | `modelo/TipoCamioneta.java` | **creado** (nombre, etiqueta, 1 cupo, $5.000) |
 | `pago/Daviplata.java` | **creado** (sin recargo, referencia con consecutivo desde 2001) |
 | `app/Main.java` | **modificado**: se crean los dos objetos, se registran en las listas y se agrega el escenario |
-| Todo lo demás (`Tarifario`, `Caja`, servicios, impresoras, roles, repositorio) | **no se tocó** (se comprobó con `git status`: solo `Main` aparece como modificado) |
+| `TipoVehiculo.java` y `MedioPago.java` | solo se reformuló un **comentario** en cada una (para que el `grep` de `switch` no diera falsos positivos); ninguna línea de código cambió |
+| Todo lo demás (`Tarifario`, `Caja`, servicios, impresoras, roles, repositorio) | **no se tocó** |
 
 No se agregó ningún condicional por tipo de vehículo ni por medio de pago. Las líneas `Camionetas:` y
 `Daviplata:` salen solas porque los reportes recorren los tipos y medios que reciben.
