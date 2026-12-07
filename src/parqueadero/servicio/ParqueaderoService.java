@@ -11,6 +11,8 @@ import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.presentacion.ImpresoraReportes;
 import parqueadero.presentacion.ImpresoraTiquetes;
 import parqueadero.repositorio.RepositorioMemoria;
+import parqueadero.roles.OperacionesAdministracion;
+import parqueadero.roles.OperacionesTaquilla;
 
 /**
  * CAMBIO (SRP, guía 5): antes esta clase hacía todo (cupos, tarifas, cobro, tiquetes,
@@ -21,7 +23,9 @@ import parqueadero.repositorio.RepositorioMemoria;
  * Pendiente para otras fases: las dependencias se siguen creando con new (DIP) y todavía hay
  * condicionales por tipo de vehículo y medio de pago (OCP).
  */
-public class ParqueaderoService {
+public class ParqueaderoService implements OperacionesTaquilla, OperacionesAdministracion {
+    // CAMBIO (ISP): el servicio cumple las dos interfaces pequeñas; cada rol recibe solo la suya.
+
 
     private RepositorioMemoria repositorio = new RepositorioMemoria();
     private NotificadorCorreo notificador = new NotificadorCorreo();
@@ -31,6 +35,7 @@ public class ParqueaderoService {
     private ImpresoraTiquetes tiquetes = new ImpresoraTiquetes();
     private ImpresoraReportes reportes = new ImpresoraReportes();
 
+    @Override
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
         // CAMBIO (LSP): todo vehículo tiene identificador; ya no se pregunta por el tipo concreto (Bicicleta).
         String identificador = vehiculo.getIdentificador();
@@ -52,6 +57,7 @@ public class ParqueaderoService {
         tiquetes.imprimirEntrada(registro);
     }
 
+    @Override
     public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
         Registro registro = repositorio.buscarActivo(identificador);
         if (registro == null) {
@@ -90,15 +96,18 @@ public class ParqueaderoService {
         System.out.println();
     }
 
+    @Override
     public void cerrarCaja() {
         reportes.imprimirCierreDeCaja(caja);
         caja.reiniciar();
     }
 
+    @Override
     public void generarReporteMensual() {
         reportes.imprimirReporteMensual(repositorio.listar());
     }
 
+    @Override
     public void enviarCorreoPromocional(String mensaje) {
         for (Registro r : repositorio.listar()) {
             if (r.getCliente().getCorreo() != null) {

@@ -100,3 +100,40 @@ falta un caso especial. `ClienteMensualidad` se eliminó.
 - *¿Por qué plan por composición y no una subclase `ClienteEstudiante`?* Porque con herencia
   habría una subclase por combinación (estudiante+mensualidad, ...) y una relación fija
   (guía 4). Con composición el plan se combina y se cambia sin tocar `Cliente`.
+
+## Fase 3. ISP: segregación de interfaces
+
+**Diagnóstico (guía 8).** `OperacionesParqueadero` tenía 5 métodos y obligaba a cada rol a
+implementarlos todos, aunque no le correspondieran:
+
+| Rol | Lo que sí hace | Lo que estaba obligado a implementar sin hacerlo |
+|---|---|---|
+| `Taquillero` | registrarEntrada, registrarSalida | `cerrarCaja` (lanzaba excepción), `generarReporteMensual` y `enviarCorreoPromocional` (métodos **vacíos** que fingían funcionar) |
+| `Administrador` | cerrarCaja, reporte mensual, correo promocional | `registrarEntrada` y `registrarSalida` (lanzaban excepción) |
+
+Señales del ISP roto (guía 8): métodos vacíos, excepciones "no soportado", y una interfaz
+diseñada a la medida del servicio y no de quien la usa.
+
+**Solución.** Dividir la interfaz **por cliente** (por quién la usa):
+
+- `OperacionesTaquilla`: `registrarEntrada`, `registrarSalida`.
+- `OperacionesAdministracion`: `cerrarCaja`, `generarReporteMensual`, `enviarCorreoPromocional`.
+
+`Taquillero` implementa solo la primera; `Administrador` solo la segunda. El servicio
+(`ParqueaderoService`) cumple las dos. Y los roles ahora **reciben la interfaz que necesitan**
+(no la clase concreta del servicio): el `Taquillero` ni siquiera puede llamar a `cerrarCaja`
+porque no existe en su interfaz → un error que antes era de **ejecución** (excepción) ahora es de
+**compilación** (el método no existe).
+
+**Verificación:** `./verificar.sh` → salida idéntica. `grep` ya no encuentra `instanceof` ni
+`UnsupportedOperationException` en todo `src`.
+
+**Para sustentar**
+- *¿Cuál es la diferencia entre ISP y LSP aquí?* Las excepciones en `Taquillero`/`Administrador`
+  también rompían LSP, pero la raíz era que la interfaz era demasiado grande (ISP): se cura
+  haciéndola pequeña, no arreglando cada clase.
+- *¿Por qué no una interfaz por método?* La guía 8 ("¿qué tan pequeñas?") dice que se agrupan
+  los métodos que siempre los usa el mismo cliente. Entrada y salida van juntas en taquilla;
+  caja, reporte y promoción juntas en administración.
+- *¿Por qué los roles reciben la interfaz y no `ParqueaderoService`?* Para depender de lo mínimo
+  que necesitan (preparación para DIP).

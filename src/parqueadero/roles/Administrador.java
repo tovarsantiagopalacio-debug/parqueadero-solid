@@ -1,43 +1,35 @@
 package parqueadero.roles;
 
-import java.time.LocalDateTime;
-
-import parqueadero.modelo.Cliente;
-import parqueadero.modelo.Vehiculo;
-import parqueadero.servicio.ParqueaderoService;
-
-public class Administrador implements OperacionesParqueadero {
+/**
+ * CAMBIO (ISP, guía 8): implementa solo OperacionesAdministracion. Antes estaba obligado a
+ * implementar registrarEntrada y registrarSalida solo para lanzar una excepción.
+ */
+public class Administrador implements OperacionesAdministracion {
 
     private String nombre;
-    private ParqueaderoService servicio;
+    private OperacionesAdministracion operaciones;
 
-    public Administrador(String nombre, ParqueaderoService servicio) {
+    public Administrador(String nombre, OperacionesAdministracion operaciones) {
         this.nombre = nombre;
-        this.servicio = servicio;
+        this.operaciones = operaciones;
     }
 
-    @Override
-    public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
-        throw new UnsupportedOperationException("El administrador " + nombre + " no registra entradas");
-    }
-
-    @Override
-    public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
-        throw new UnsupportedOperationException("El administrador " + nombre + " no registra salidas");
+    public String getNombre() {
+        return nombre;
     }
 
     @Override
     public void cerrarCaja() {
-        servicio.cerrarCaja();
+        operaciones.cerrarCaja();
     }
 
     @Override
     public void generarReporteMensual() {
-        servicio.generarReporteMensual();
+        operaciones.generarReporteMensual();
     }
 
     @Override
     public void enviarCorreoPromocional(String mensaje) {
-        servicio.enviarCorreoPromocional(mensaje);
+        operaciones.enviarCorreoPromocional(mensaje);
     }
 }

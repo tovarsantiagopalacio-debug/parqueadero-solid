@@ -4,38 +4,35 @@ import java.time.LocalDateTime;
 
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Vehiculo;
-import parqueadero.servicio.ParqueaderoService;
 
-public class Taquillero implements OperacionesParqueadero {
+/**
+ * CAMBIO (ISP, guía 8): implementa solo OperacionesTaquilla. Antes estaba obligado a
+ * implementar cerrarCaja (lanzaba excepción), generarReporteMensual y
+ * enviarCorreoPromocional (métodos vacíos que fingían funcionar).
+ *
+ * Además depende de la interfaz que necesita y no de la clase concreta del servicio.
+ */
+public class Taquillero implements OperacionesTaquilla {
 
     private String nombre;
-    private ParqueaderoService servicio;
+    private OperacionesTaquilla operaciones;
 
-    public Taquillero(String nombre, ParqueaderoService servicio) {
+    public Taquillero(String nombre, OperacionesTaquilla operaciones) {
         this.nombre = nombre;
-        this.servicio = servicio;
+        this.operaciones = operaciones;
+    }
+
+    public String getNombre() {
+        return nombre;
     }
 
     @Override
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
-        servicio.registrarEntrada(vehiculo, cliente, hora);
+        operaciones.registrarEntrada(vehiculo, cliente, hora);
     }
 
     @Override
     public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
-        servicio.registrarSalida(identificador, hora, medioPago);
-    }
-
-    @Override
-    public void cerrarCaja() {
-        throw new UnsupportedOperationException("El taquillero " + nombre + " no puede cerrar caja");
-    }
-
-    @Override
-    public void generarReporteMensual() {
-    }
-
-    @Override
-    public void enviarCorreoPromocional(String mensaje) {
+        operaciones.registrarSalida(identificador, hora, medioPago);
     }
 }
